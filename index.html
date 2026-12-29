@@ -21,7 +21,7 @@ footer{text-align:center;color:var(--mute);margin:28px 0;font-weight:600}
 </style></head><body><main>
 <h1>Meus Gastos</h1><p id="msg" role="status" class="m"></p>
 <section id="inicio">
-<div class="hero">Gastos deste mês<b id="hTotal"></b><span id="hGas"></span></div>
+<div class="hero">Gastos deste mês<b id="hTotal"></b><span id="hGas"></span><div id="hAno" style="margin-top:6px;opacity:.92;font-size:.95rem"></div></div>
 <h2>Próximos lembretes</h2><div id="hLem"></div>
 <button class="p w" id="instalar">Instalar app</button>
 <h2>Backup</h2><button id="bk">Baixar backup</button><label class="btn">Restaurar<input id="rs" type="file" accept=".json" hidden></label>
@@ -38,7 +38,7 @@ footer{text-align:center;color:var(--mute);margin:28px 0;font-weight:600}
 </section>
 <section id="gastos" hidden>
 <label>Mês<input id="mes" type="month"></label>
-<div class="hero">Total do mês<b id="gTotal"></b></div>
+<div class="hero">Total do mês<b id="gTotal"></b><div id="gAno" style="margin-top:6px;opacity:.92;font-size:.95rem"></div></div>
 <h2>Por setor</h2><div id="setores"></div>
 <h2>Lançamentos</h2><div id="lista"></div>
 <button class="w" id="pdf">Exportar relatório (PDF)</button>
@@ -66,7 +66,7 @@ function grava(){return new Promise(ok=>{const falha=()=>{msg('Não foi possíve
  try{const t=db.transaction('k','readwrite');t.objectStore('k').put(S,'s');t.oncomplete=()=>ok(true);t.onerror=t.onabort=falha}catch(e){falha()}})}
 function tela(){
  const hoje=dia(),m=$('mes').value,doMes=S.gastos.filter(g=>g.d.startsWith(m)).sort((a,b)=>b.d.localeCompare(a.d)),soma=a=>a.reduce((t,g)=>t+g.v,0);
- $('hTotal').textContent=rs(soma(S.gastos.filter(g=>g.d.startsWith(hoje.slice(0,7)))));$('gTotal').textContent=rs(soma(doMes));
+ $('hTotal').textContent=rs(soma(S.gastos.filter(g=>g.d.startsWith(hoje.slice(0,7)))));$('hAno').textContent=`Total em ${hoje.slice(0,4)}: ${rs(soma(S.gastos.filter(g=>g.d.startsWith(hoje.slice(0,4)))))}`;$('gTotal').textContent=rs(soma(doMes));$('gAno').textContent=`Total em ${m.slice(0,4)}: ${rs(soma(S.gastos.filter(g=>g.d.startsWith(m.slice(0,4)))))}`;
  const tot=soma(doMes);$('setores').replaceChildren(...SET.map(n=>{const v=soma(doMes.filter(g=>g.s===n)),d=el('div',null,'card');d.append(linha0(n,rs(v)));const b=el('div',null,'bar');b.style.width=(tot?v/tot*100:0)+'%';d.append(b);return d}));
  $('lista').replaceChildren(...doMes.map(g=>{const d=el('div',null,'card');d.append(linha0(g.n,rs(g.v)),el('small',br(g.d)+', '+g.s),el('br'));
   if(g.f){const b=el('button','Ver recibo');b.onclick=()=>{const i=d.querySelector('img');if(i)return i.remove();const n=el('img');n.src=g.f;n.alt='Recibo';d.append(n)};d.append(b)}
