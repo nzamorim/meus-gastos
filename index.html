@@ -1,0 +1,139 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Meus Gastos</title><meta name="theme-color" content="#0a5bc4">
+<link rel="manifest" href="./manifest.json"><link rel="icon" href="./icon-192.png"><link rel="apple-touch-icon" href="./icon-192.png">
+<style>
+:root{--bg:#eef3fa;--card:#fff;--ink:#12233f;--mute:#586a89;--line:#d6e0f0;--ac:#0a5bc4;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1424;--card:#14213a;--ink:#e8effc;--mute:#9fb0d0;--line:#27395d;--ac:#57a2ff;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;font:16px system-ui,sans-serif;background:var(--bg);color:var(--ink);padding:env(safe-area-inset-top) 0 84px}
+main{max-width:640px;margin:auto;padding:16px}h1{margin:0 0 12px;font-size:1.5rem}h2{font-size:1.05rem;margin:22px 0 8px}
+.hero{background:linear-gradient(135deg,#0b86c9,#0a5bc4 50%,#082a78);color:#fff;border-radius:18px;padding:18px}.hero b{display:block;font-size:2.2rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px}
+input,select,button,.btn{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:11px 12px}
+input,select{width:100%;margin:4px 0 10px}button,.btn{cursor:pointer;display:inline-block;margin:0 4px 6px 0}
+.p{background:linear-gradient(135deg,#0b86c9,#0a5bc4 50%,#082a78);color:#fff;border:0}.w{width:100%;text-align:center}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+nav button{flex:1;margin:0;border:0}nav button[aria-pressed=true]{background:var(--ac);color:#fff}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:center}.row button{margin:0;padding:6px 10px}
+.bar{height:10px;border-radius:6px;background:var(--ac);margin-top:6px}small,.m{color:var(--mute)}img{max-width:100%;border-radius:10px}[hidden]{display:none!important}
+footer{text-align:center;color:var(--mute);margin:28px 0;font-weight:600}
+@media print{nav,button,.btn,input,footer{display:none!important}body{background:#fff;color:#000}}
+</style></head><body><main>
+<h1>Meus Gastos</h1><p id="msg" role="status" class="m"></p>
+<section id="inicio">
+<div class="hero">Gastos deste mês<b id="hTotal"></b><span id="hGas"></span></div>
+<h2>Próximos lembretes</h2><div id="hLem"></div>
+<button class="p w" id="instalar">Instalar app</button>
+<h2>Backup</h2><button id="bk">Baixar backup</button><label class="btn">Restaurar<input id="rs" type="file" accept=".json" hidden></label>
+</section>
+<section id="notas" hidden>
+<label class="btn p w">Fotografar recibo<input id="foto" type="file" accept="image/*" capture="environment" hidden></label>
+<label class="btn w">Escolher da galeria<input id="galeria" type="file" accept="image/*" hidden></label>
+<p id="ocr" class="m" role="status"></p><img id="previa" alt="Recibo fotografado" hidden><div id="opcoes"></div>
+<label>Valor (R$)<input id="valor" inputmode="decimal" placeholder="0,00"></label>
+<label>Nome do local ou da compra<input id="nome" list="locais"></label><datalist id="locais"></datalist>
+<label>Setor<select id="setor"></select></label>
+<label>Data<input id="data" type="date"></label>
+<button class="p w" id="salvar">Salvar gasto</button>
+</section>
+<section id="gastos" hidden>
+<label>Mês<input id="mes" type="month"></label>
+<div class="hero">Total do mês<b id="gTotal"></b></div>
+<h2>Por setor</h2><div id="setores"></div>
+<h2>Lançamentos</h2><div id="lista"></div>
+<button class="w" id="pdf">Exportar relatório (PDF)</button>
+</section>
+<section id="casa" hidden>
+<h2>Gás</h2><div class="card" id="gas"></div>
+<label>Data da compra<input id="gData" type="date"></label><button class="p w" id="gBtn">Registrar compra do gás</button><div id="gLista"></div>
+<h2>Lembretes</h2><label>O que lembrar<input id="lTxt" placeholder="Conta de luz, limpar filtro"></label><label>Quando<input id="lData" type="date"></label><button class="w" id="lBtn">Adicionar lembrete</button><div id="lLista"></div>
+<h2>Lista de compras</h2><label>Item<input id="cTxt"></label><button class="w" id="cBtn">Adicionar item</button><div id="cLista"></div>
+</section>
+<footer>Feito por: Naza Amorim</footer></main>
+<nav><button data-a="inicio" aria-pressed="true">Início</button><button data-a="notas">Notas</button><button data-a="gastos">Gastos</button><button data-a="casa">Casa</button></nav>
+<script>
+const $=i=>document.getElementById(i),SET=['Supermercado','Saídas','Gastos de casa','Lazer','Outros'];
+const dia=(d=new Date())=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const br=s=>s.split('-').reverse().join('/'),rs=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const dias=(a,b)=>Math.round((new Date(b)-new Date(a))/864e5),id=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+let S={gastos:[],gas:[],lem:[],compras:[],locais:{}},db,fotoAtual='',qr='';
+const msg=t=>{$('msg').textContent=t;if(t)scrollTo(0,0)};
+function el(tag,txt,cls){const e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e}
+function apagar(lista,item){const b=el('button','Apagar');b.onclick=async()=>{if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Confirmar';return}S[lista]=S[lista].filter(x=>x.id!==item.id);await grava();tela()};return b}
+function linha(texto,...bts){const d=el('div',null,'card row'),s=el('span',texto);d.append(s,...bts);return d}
+function abrirDB(){return new Promise((ok,no)=>{const r=indexedDB.open('minhacasa',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+function grava(){return new Promise(ok=>{const falha=()=>{msg('Não foi possível salvar neste aparelho. Baixe um backup.');ok(false)};
+ try{const t=db.transaction('k','readwrite');t.objectStore('k').put(S,'s');t.oncomplete=()=>ok(true);t.onerror=t.onabort=falha}catch(e){falha()}})}
+function tela(){
+ const hoje=dia(),m=$('mes').value,doMes=S.gastos.filter(g=>g.d.startsWith(m)).sort((a,b)=>b.d.localeCompare(a.d)),soma=a=>a.reduce((t,g)=>t+g.v,0);
+ $('hTotal').textContent=rs(soma(S.gastos.filter(g=>g.d.startsWith(hoje.slice(0,7)))));$('gTotal').textContent=rs(soma(doMes));
+ const tot=soma(doMes);$('setores').replaceChildren(...SET.map(n=>{const v=soma(doMes.filter(g=>g.s===n)),d=el('div',null,'card');d.append(linha0(n,rs(v)));const b=el('div',null,'bar');b.style.width=(tot?v/tot*100:0)+'%';d.append(b);return d}));
+ $('lista').replaceChildren(...doMes.map(g=>{const d=el('div',null,'card');d.append(linha0(g.n,rs(g.v)),el('small',br(g.d)+', '+g.s),el('br'));
+  if(g.f){const b=el('button','Ver recibo');b.onclick=()=>{const i=d.querySelector('img');if(i)return i.remove();const n=el('img');n.src=g.f;n.alt='Recibo';d.append(n)};d.append(b)}
+  if(g.q){const a=el('a','Consultar nota','btn');a.href=g.q;a.target='_blank';a.rel='noopener';d.append(a)}
+  d.append(apagar('gastos',g));return d}));
+ if(!doMes.length)$('lista').textContent='Nenhum gasto neste mês.';
+ const g=[...S.gas].sort((a,b)=>a.d.localeCompare(b.d));let t='Registre a primeira compra do gás.';
+ if(g.length){const u=g[g.length-1].d,n=dias(u,hoje);t=`Última compra em ${br(u)}, há ${n} dia(s).`;
+  if(g.length>1){const media=Math.round(dias(g[0].d,u)/(g.length-1)),f=media-n;t+=` Dura em média ${media} dias. `+(f>0?`Deve acabar em cerca de ${f} dia(s).`:'Já passou da média: confira o botijão.')}}
+ $('gas').textContent=$('hGas').textContent=t;
+ $('gLista').replaceChildren(...g.reverse().map(x=>linha(br(x.d),apagar('gas',x))));
+ const lem=[...S.lem].sort((a,b)=>a.d.localeCompare(b.d)),quando=x=>x.d<hoje?' (atrasado)':x.d===hoje?' (hoje)':'';
+ $('lLista').replaceChildren(...lem.map(x=>linha(`${x.t}: ${br(x.d)}${quando(x)}`,apagar('lem',x))));
+ $('hLem').replaceChildren(...lem.slice(0,3).map(x=>el('div',`${x.t}: ${br(x.d)}${quando(x)}`,'card')));if(!lem.length)$('hLem').textContent='Nenhum lembrete.';
+ $('cLista').replaceChildren(...S.compras.map(x=>linha(x.t,apagar('compras',x))));
+ $('locais').replaceChildren(...Object.keys(S.locais).map(n=>new Option(n)))}
+function linha0(a,b){const d=el('div',null,'row');d.append(el('span',a),el('strong',b));return d}
+const num=t=>{t=t.replace(/[^\d.,]/g,'');if(t.includes(','))t=t.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(t))t=t.replace(/\./g,'');return Number(t)};
+const fmt=v=>v.toFixed(2).replace('.',',');
+function acharValores(texto){
+ const achados=[];
+ for(const l of texto.split('\n')){
+  const nota=/troco|desconto|recebido|tribut|imposto|cnpj|cpf/i.test(l)?-2:/valor\s*a\s*pagar|total/i.test(l)&&!/sub\s*total|itens|qtd/i.test(l)?3:/valor pago|cart[aã]o|cr[eé]dito|d[eé]bito|pix/i.test(l)?2:0;
+  for(const m of l.matchAll(/(\d{1,3}(?:\.\d{3})+|\d+)\s?[,.]\s?(\d{2})(?!\d|[.\/]\d)/g)){const v=Number(m[1].replace(/\./g,'')+'.'+m[2]);if(v>0&&v<1e6)achados.push({v,nota})}}
+ achados.sort((a,b)=>b.nota-a.nota||b.v-a.v);
+ return{valores:[...new Set(achados.map(a=>a.v))].slice(0,4),certo:achados[0]?.nota>0}}
+const carregar=src=>new Promise((ok,no)=>{const s=el('script');s.src=src;s.onload=ok;s.onerror=()=>{s.remove();no()};document.head.append(s)});
+async function lerRecibo(e){
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ const vez=lerRecibo.n=(lerRecibo.n||0)+1;fotoAtual=qr='';$('opcoes').textContent='';$('valor').value='';
+ try{
+  const img=await createImageBitmap(f),esc=Math.min(1,1800/Math.max(img.width,img.height)),c=el('canvas');c.width=img.width*esc;c.height=img.height*esc;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  const peq=el('canvas'),k=Math.min(1,900/c.height);peq.width=c.width*k;peq.height=c.height*k;peq.getContext('2d').drawImage(c,0,0,peq.width,peq.height);
+  fotoAtual=peq.toDataURL('image/jpeg',.6);$('previa').src=fotoAtual;$('previa').hidden=false;
+  if('BarcodeDetector'in window)try{const r=await new BarcodeDetector({formats:['qr_code']}).detect(c);if(/^https?:\/\//i.test(r[0]?.rawValue))qr=r[0].rawValue}catch(x){}
+  $('ocr').textContent='Lendo o valor. Aguarde alguns segundos.';
+  if(!window.Tesseract)await carregar('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
+  const w=await Tesseract.createWorker('por');const {data}=await w.recognize(c);await w.terminate();
+  if(vez!==lerRecibo.n)return;
+  const r=acharValores(data.text);
+  if(!r.valores.length){$('ocr').textContent='Não achei o valor. Digite abaixo.';return}
+  if(!$('valor').value)$('valor').value=fmt(r.valores[0]);
+  $('ocr').textContent=r.certo?'Confira o valor com o recibo.':'Não tenho certeza do total. Toque no valor certo ou digite.';
+  $('opcoes').replaceChildren(...r.valores.map(v=>{const b=el('button',rs(v));b.onclick=()=>$('valor').value=fmt(v);return b}))
+ }catch(x){if(vez===lerRecibo.n)$('ocr').textContent='Não consegui ler agora (na primeira vez precisa de internet). Digite o valor.'}}
+$('foto').onchange=$('galeria').onchange=lerRecibo;
+$('nome').oninput=()=>{const s=S.locais[$('nome').value.trim()];if(s)$('setor').value=s};
+$('salvar').onclick=async()=>{
+ const v=num($('valor').value),n=$('nome').value.trim(),d=$('data').value||dia(),s=$('setor').value;
+ if(!(v>0))return msg('Digite o valor.');
+ S.gastos.push({id:id(),v,n:n||s,s,d,f:fotoAtual,q:qr});if(n)S.locais[n]=s;
+ if(!await grava()){S.gastos.pop();return}
+ lerRecibo.n=(lerRecibo.n||0)+1;fotoAtual=qr='';$('valor').value=$('nome').value=$('ocr').textContent=$('opcoes').textContent='';$('previa').hidden=true;tela();msg(`Salvo ✓ ${rs(v)} em ${s}.`)};
+async function add(lista,obj){S[lista].push({id:id(),...obj});await grava();tela()}
+$('gBtn').onclick=()=>add('gas',{d:$('gData').value||dia()});
+$('lBtn').onclick=()=>{const t=$('lTxt').value.trim();if(!t||!$('lData').value)return msg('Escreva o lembrete e escolha a data.');$('lTxt').value='';add('lem',{t,d:$('lData').value})};
+$('cBtn').onclick=()=>{const t=$('cTxt').value.trim();if(t){$('cTxt').value='';add('compras',{t})}};
+$('mes').onchange=tela;$('pdf').onclick=()=>print();
+document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{document.querySelectorAll('section').forEach(s=>s.hidden=s.id!==b.dataset.a);document.querySelectorAll('[data-a]').forEach(x=>x.setAttribute('aria-pressed',x===b));msg('');scrollTo(0,0)});
+$('bk').onclick=()=>{const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download=`backup-meus-gastos-${dia()}.json`;a.click()};
+$('rs').onchange=async e=>{try{const n=JSON.parse(await e.target.files[0].text()),listas=['gastos','gas','lem','compras'];if(!listas.every(k=>Array.isArray(n[k])))throw 0;
+  for(const k of listas){const tem=new Set(S[k].map(x=>x.id));S[k].push(...n[k].filter(x=>!tem.has(x.id)))}
+  Object.assign(S.locais,n.locais);if(await grava())msg('Backup restaurado.');tela()}catch(x){msg('Esse arquivo não é um backup do Meus Gastos.')}e.target.value=''};
+let convite;addEventListener('beforeinstallprompt',e=>{e.preventDefault();convite=e});
+if(matchMedia('(display-mode: standalone)').matches)$('instalar').hidden=true;
+$('instalar').onclick=()=>{if(convite){convite.prompt();convite=null}else msg('No menu do navegador, toque em “Instalar app” ou “Adicionar à tela inicial”. No iPhone, use Compartilhar no Safari.')};
+SET.forEach(s=>$('setor').add(new Option(s)));$('data').value=$('gData').value=dia();$('mes').value=dia().slice(0,7);
+(async()=>{try{db=await abrirDB();const r=db.transaction('k').objectStore('k').get('s');r.onsuccess=()=>{if(r.result)S=r.result;tela()};navigator.storage?.persist?.()}catch(e){msg('Este navegador não deixa salvar. Abra pelo link publicado.')}tela()})();
+if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script></body></html>
