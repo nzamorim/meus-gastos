@@ -73,7 +73,7 @@ function tela(){
   if(g.q){const a=el('a','Consultar nota','btn');a.href=g.q;a.target='_blank';a.rel='noopener';d.append(a)}
   d.append(apagar('gastos',g));return d}));
  if(!doMes.length)$('lista').textContent='Nenhum gasto neste mês.';
- const g=[...S.gas].sort((a,b)=>a.d.localeCompare(b.d));let t='Registre a primeira compra do gás.';
+ const g=[...S.gas].sort((a,b)=>a.d.localeCompare(b.d));let t='';
  if(g.length){const u=g[g.length-1].d,n=dias(u,hoje);t=`Última compra em ${br(u)}, há ${n} dia(s).`;
   if(g.length>1){const media=Math.round(dias(g[0].d,u)/(g.length-1)),f=media-n;t+=` Dura em média ${media} dias. `+(f>0?`Deve acabar em cerca de ${f} dia(s).`:'Já passou da média: confira o botijão.')}}
  $('gas').textContent=$('hGas').textContent=t;
