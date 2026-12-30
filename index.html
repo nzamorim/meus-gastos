@@ -54,16 +54,27 @@ footer{text-align:center;color:var(--mute);margin:28px 0;font-weight:600}
 }
 @media print{nav,button,.btn,input,select,footer,.tabs-bar,.no-print{display:none!important}body{background:#fff;color:#000;min-height:auto;display:block}}
 
-/* Abertura do app (splash) */
-#splash{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:linear-gradient(160deg,#0b86c9,#0a5bc4 50%,#082a78);color:#fff;padding:24px;text-align:center;transition:opacity .35s ease, visibility .35s ease}
-#splash.hidden{opacity:0;visibility:hidden;pointer-events:none}
-#splash img{width:min(200px,55vw);height:auto;border-radius:28px;display:block;filter:drop-shadow(0 14px 30px rgba(0,0,0,.45));box-shadow:0 14px 34px rgba(0,0,0,.35)}
-#splash .splash-nome{font-size:2rem;font-weight:800;letter-spacing:.5px;text-shadow:0 3px 12px rgba(0,0,0,.35);margin:0}
+/* Abertura: mesmo azul do ícone + sombra para efeito de botão em alto relevo */
+#abertura{
+  position:fixed;inset:0;z-index:9999;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+  background:#0a5bc4;color:#fff;text-align:center;
+  transition:opacity .35s ease;
+}
+#abertura.sair{opacity:0;pointer-events:none}
+#abertura img{
+  width:min(220px,58vw);height:auto;display:block;border-radius:28px;
+  box-shadow:0 14px 32px rgba(0,0,0,.45), 0 4px 10px rgba(0,0,0,.30);
+}
+#abertura h1{
+  margin:0;font-size:2rem;font-weight:800;letter-spacing:.5px;
+  text-shadow:0 3px 12px rgba(0,0,0,.35);
+}
 </style></head><body>
 
-<div id="splash" role="status" aria-label="Abrindo Meus Gastos">
-  <img src="./icone-r-512.png" alt="Ícone do Meus Gastos">
-  <h1 class="splash-nome">Meus Gastos</h1>
+<div id="abertura" role="status" aria-label="Abrindo Meus Gastos">
+  <img src="./icone-r-512.png" alt="Meus Gastos">
+  <h1>Meus Gastos</h1>
 </div>
 
 <header class="top">
@@ -894,12 +905,12 @@ for(let i=2;i<=24;i++)$('parcelas').add(new Option(`${i}x`,String(i)));
 SET.forEach(s=>$('setor').add(new Option(s)));atualizarSubs();
 $('data').value=dia();$('mes').value=mesAtual();
 
-let splashFechado=false;
-function fecharSplash(){
-  if(splashFechado)return;
-  splashFechado=true;
-  const sp=$('splash');
-  if(sp){sp.classList.add('hidden');setTimeout(()=>sp.remove(),400)}
+let aberturaFechada=false;
+function fecharAbertura(){
+  if(aberturaFechada)return;
+  aberturaFechada=true;
+  const a=$('abertura');
+  if(a){a.classList.add('sair');setTimeout(()=>a.remove(),350)}
 }
 
 (async()=>{
@@ -908,11 +919,11 @@ function fecharSplash(){
     const r=db.transaction('k').objectStore('k').get('s');
     r.onsuccess=()=>{if(r.result)S={gastos:[],gas:[],lem:[],compras:[],locais:{},recorrentes:{},priv:false,...r.result};
       for(const k of ['gastos','gas','lem','compras'])S[k]=(S[k]||[]).map(x=>validar(k,x,true)).filter(Boolean);
-      acertarCentavos();tela();fecharSplash()};
-    r.onerror=()=>{tela();fecharSplash()};
+      acertarCentavos();tela();fecharAbertura()};
+    r.onerror=()=>{tela();fecharAbertura()};
     navigator.storage?.persist?.();
-  }catch(e){msg('Este navegador não deixa salvar. Abra pelo link publicado.');tela();fecharSplash()}
+  }catch(e){msg('Este navegador não deixa salvar. Abra pelo link publicado.');tela();fecharAbertura()}
 })();
-setTimeout(fecharSplash,1800);
+setTimeout(fecharAbertura,1800);
 if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script></body></html>
