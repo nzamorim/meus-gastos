@@ -894,7 +894,7 @@ let y0=null;
 addEventListener('touchstart',e=>{y0=scrollY<=0&&e.touches.length===1?e.touches[0].clientY:null},{passive:true});
 addEventListener('touchend',e=>{
   if(y0===null||e.changedTouches[0].clientY-y0<110)return;
-  tela();msg('Atualizado ✓');setTimeout(()=>{if($('msg').textContent==='Atualizado ✓')msg('')},1500);
+  tela();
   navigator.serviceWorker?.getRegistration().then(r=>r?.update()).catch(()=>{});
 },{passive:true});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
