@@ -53,26 +53,7 @@ footer{text-align:center;color:var(--mute);margin:28px 0;font-weight:600}
   .grid2{grid-template-columns:1fr}
 }
 @media print{nav,button,.btn,input,select,footer,.tabs-bar,.no-print{display:none!important}body{background:#fff;color:#000;min-height:auto;display:block}}
-
-/* Splash screen */
-#splash{
-  position:fixed;inset:0;z-index:99999;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
-  background:linear-gradient(160deg,#0b86c9,#0a5bc4 50%,#082a78);
-  color:#fff;padding:24px;text-align:center;
-  transition:opacity .3s ease, visibility .3s ease;
-}
-#splash.hidden{opacity:0;visibility:hidden;pointer-events:none}
-#splash img{width:min(160px,42vw);height:auto;border-radius:26px;box-shadow:0 12px 32px rgba(0,0,0,.35);display:block}
-#splash h1{margin:0;font-size:1.8rem;font-weight:800;letter-spacing:.3px;color:#fff}
-#splash p{margin:0;font-size:.9rem;opacity:.85;color:#fff}
 </style></head><body>
-
-<div id="splash" role="status" aria-label="Abrindo Meus Gastos">
-  <img src="./icone-r-512.png" alt="Ícone do Meus Gastos" onerror="this.onerror=null;this.src='./icone-r-192.png'">
-  <h1>Meus Gastos</h1>
-  <p>Controle seus gastos com facilidade</p>
-</div>
 
 <header class="top">
   <h1>Meus Gastos</h1>
@@ -902,21 +883,16 @@ for(let i=2;i<=24;i++)$('parcelas').add(new Option(`${i}x`,String(i)));
 SET.forEach(s=>$('setor').add(new Option(s)));atualizarSubs();
 $('data').value=dia();$('mes').value=mesAtual();
 
-// Splash: mostra na abertura, esconde depois de carregar (ou 2s). Não reaparece ao atualizar na mesma sessão.
-function esconderSplash(){const sp=$('splash');if(sp&&!sp.classList.contains('hidden')){sp.classList.add('hidden');setTimeout(()=>sp.remove(),350)}}
-if(sessionStorage.getItem('splashOk')){esconderSplash()}
-
 (async()=>{
   try{
     db=await abrirDB();
     const r=db.transaction('k').objectStore('k').get('s');
     r.onsuccess=()=>{if(r.result)S={gastos:[],gas:[],lem:[],compras:[],locais:{},recorrentes:{},priv:false,...r.result};
       for(const k of ['gastos','gas','lem','compras'])S[k]=(S[k]||[]).map(x=>validar(k,x,true)).filter(Boolean);
-      acertarCentavos();tela();sessionStorage.setItem('splashOk','1');esconderSplash()};
-    r.onerror=()=>{tela();sessionStorage.setItem('splashOk','1');esconderSplash()};
+      acertarCentavos();tela()};
+    r.onerror=()=>tela();
     navigator.storage?.persist?.();
-  }catch(e){msg('Este navegador não deixa salvar. Abra pelo link publicado.');tela();sessionStorage.setItem('splashOk','1');esconderSplash()}
+  }catch(e){msg('Este navegador não deixa salvar. Abra pelo link publicado.');tela()}
 })();
-setTimeout(()=>{sessionStorage.setItem('splashOk','1');esconderSplash()},2000);
 if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script></body></html>
