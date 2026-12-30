@@ -894,7 +894,6 @@ for(let i=2;i<=24;i++)$('parcelas').add(new Option(`${i}x`,String(i)));
 SET.forEach(s=>$('setor').add(new Option(s)));atualizarSubs();
 $('data').value=dia();$('mes').value=mesAtual();
 
-// Fecha a abertura assim que os dados carregarem (ou no máximo em 1,8s)
 let splashFechado=false;
 function fecharSplash(){
   if(splashFechado)return;
