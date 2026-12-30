@@ -54,14 +54,12 @@ footer{text-align:center;color:var(--mute);margin:28px 0;font-weight:600}
 }
 @media print{nav,button,.btn,input,select,footer,.tabs-bar,.no-print{display:none!important}body{background:#fff;color:#000;min-height:auto;display:block}}
 
-/* Abertura: mesmo azul do ícone + sombra para efeito de botão em alto relevo */
+/* Abertura: mesmo azul do ícone + sombra para efeito de botão em alto relevo (sem transição) */
 #abertura{
   position:fixed;inset:0;z-index:9999;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
   background:#0a5bc4;color:#fff;text-align:center;
-  transition:opacity .35s ease;
 }
-#abertura.sair{opacity:0;pointer-events:none}
 #abertura img{
   width:min(220px,58vw);height:auto;display:block;border-radius:28px;
   box-shadow:0 14px 32px rgba(0,0,0,.45), 0 4px 10px rgba(0,0,0,.30);
@@ -72,10 +70,13 @@ footer{text-align:center;color:var(--mute);margin:28px 0;font-weight:600}
 }
 </style></head><body>
 
-<div id="abertura" role="status" aria-label="Abrindo Meus Gastos">
-  <img src="./icone-r-512.png" alt="Meus Gastos">
-  <h1>Meus Gastos</h1>
-</div>
+<script>
+// Só mostra a abertura na 1ª vez da sessão. Ao atualizar/recarregar, não aparece.
+if(!sessionStorage.getItem('aberturaMostrada')){
+  document.write('<div id="abertura" role="status" aria-label="Abrindo Meus Gastos"><img src="./icone-r-512.png" alt="Meus Gastos"><h1>Meus Gastos</h1></div>');
+  sessionStorage.setItem('aberturaMostrada','1');
+}
+</script>
 
 <header class="top">
   <h1>Meus Gastos</h1>
@@ -905,12 +906,9 @@ for(let i=2;i<=24;i++)$('parcelas').add(new Option(`${i}x`,String(i)));
 SET.forEach(s=>$('setor').add(new Option(s)));atualizarSubs();
 $('data').value=dia();$('mes').value=mesAtual();
 
-let aberturaFechada=false;
 function fecharAbertura(){
-  if(aberturaFechada)return;
-  aberturaFechada=true;
   const a=$('abertura');
-  if(a){a.classList.add('sair');setTimeout(()=>a.remove(),350)}
+  if(a)a.remove();
 }
 
 (async()=>{
