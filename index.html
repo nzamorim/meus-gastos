@@ -834,16 +834,18 @@ function conta(){
     return linha(`${it.nome||'Item '+(k+1)}: ${brl(it.v)} (${P.map((p,i)=>it.quem.includes(p.id)?nomeP(p,i):null).filter(Boolean).join(', ')})`,x)}));
   const cons=P.map(p=>ig?cent(C.total)/n:C.itens.reduce((t,it)=>t+(it.quem.includes(p.id)?it.v/it.quem.length:0),0));
   const cv=cent(C.couvert),base=fechar(cons),tot=fechar(cons.map(c=>c*(C.dez?1.1:1)+cv));
-  const soma_=tot.reduce((a,b)=>a+b,0),pago=tot.reduce((a,v,i)=>a+(P[i].pago?v:0),0);
+  const soma_=tot.reduce((a,b)=>a+b,0),pago=P.reduce((a,p)=>a+(Number(p.pago)||0),0);
   $('ctRes').replaceChildren(...P.map((p,i)=>{
     const d=el('div',null,'card'),inp=el('input');inp.value=p.nome;inp.placeholder=`Pessoa ${i+1} (nome opcional)`;inp.setAttribute('aria-label','Nome');
     inp.onchange=()=>{p.nome=inp.value.trim();setTimeout(conta,200)};
-    const b=el('button',p.pago?'Pago ✓ (desfazer)':'Pagou ✓');b.onclick=()=>{p.pago=!p.pago;conta()};
+    const b=el('button',p.pago?'Pago ✓ (desfazer)':'Pagou ✓');b.onclick=()=>{p.pago=p.pago?0:tot[i];conta()};
+    const dif=p.pago?tot[i]-p.pago:0;
     d.append(inp,linha0('A pagar',brl(tot[i])),el('small',`Consumo ${brl(base[i])} · taxa ${brl(tot[i]-base[i]-cv)}${cv?' · couvert '+brl(cv):''}`),el('br'),b);
+    if(dif)d.append(el('small',` Pagou ${brl(p.pago)} · ${dif>0?'falta':'troco'} ${brl(Math.abs(dif))}`));
     return d;
   }));
   $('ctResumo').textContent=`Conta: ${brl(soma_)} · Pago: ${brl(pago)} · Falta: ${brl(soma_-pago)}`;
-  resumo=['Divisão da conta',...P.map((p,i)=>`${nomeP(p,i)}: ${brl(tot[i])}${p.pago?' (pago)':''}`),`Total: ${brl(soma_)}`].join('\n');
+  resumo=['Divisão da conta',...P.map((p,i)=>`${nomeP(p,i)}: ${brl(tot[i])}${p.pago?` (pagou ${brl(p.pago)})`:''}`),`Total: ${brl(soma_)}`].join('\n');
 }
 $('mIgual').onclick=()=>{C.modo='igual';conta()};$('mCada').onclick=()=>{C.modo='cada';conta()};
 $('pMais').onclick=()=>{C.pessoas.push({id:id(),nome:''});conta()};
