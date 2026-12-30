@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="./icone-r-192.png">
 <style>
 :root{--bg:#eef3fa;--card:#fff;--ink:#12233f;--mute:#586a89;--line:#d6e0f0;--ac:#0a5bc4;--ok:#15803d;--warn:#b45309;--bad:#b91c1c;color-scheme:light}
-@media(prefers-color-scheme:dark){:root{--bg:#0b1424;--card:#14213a;--ink:#e8effc;--mute:#9fb0d0;--line:#27395d;--ac:#57a2ff;--ok:#4ade80;--warn:#fbbf24;--bad:#f87171;color-scheme:dark}}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1424;--card:#14213a;--ink:#e8effc;--mute:#9fb0d0;--line:#27395d;--ac:#57a2ff;--ok:#4ade80;--warn:#fbbf24;--bad:#f87171;color-scheme:dark}html,body{background:#0b1424}}
 *{box-sizing:border-box}
 html{background:var(--bg)}
 body{margin:0;font:16px system-ui,sans-serif;background:var(--bg);color:var(--ink);padding:env(safe-area-inset-top) 0 16px;min-height:100dvh;display:flex;flex-direction:column}
@@ -68,7 +68,6 @@ footer{text-align:center;color:var(--mute);margin:28px 0;font-weight:600}
 #splash p{margin:0;font-size:.9rem;opacity:.85}
 </style></head><body>
 
-<!-- Splash screen exibida na abertura -->
 <div id="splash" role="status" aria-label="Abrindo Meus Gastos">
   <img src="./icone-r-512.png" alt="Ícone do Meus Gastos" onerror="this.onerror=null;this.src='./icone-r-192.png'">
   <h1>Meus Gastos</h1>
@@ -258,7 +257,6 @@ const norm=s=>(s||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u0
 
 const ehData=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&!isNaN(new Date(d+'T12:00:00'));
 const dataCompra=g=>g.parcela>1?addMeses(g.d,1-g.parcela):g.d;
-// uma entrada por compra (parcelas do mesmo grupo contam uma vez)
 function compras(lista){
   const m=new Map();
   for(const g of lista){const k=g.grupoId||g.id,a=m.get(k);if(!a||(g.parcela||1)<(a.parcela||1))m.set(k,g)}
@@ -272,10 +270,8 @@ function somaPor(lista,base=[]){
 }
 function barra(v,total){const b=el('div',null,'bar');b.style.width=(total?v/total*100:0)+'%';return b}
 function preencher(idEl,nos,vazio){if(nos.length)$(idEl).replaceChildren(...nos);else $(idEl).textContent=vazio}
-// parcelas em centavos: a sobra entra na primeira
 function dividir(total,p){const c=Math.round(total*100),b=Math.floor(c/p);return Array.from({length:p},(_,i)=>(i?b:c-b*(p-1))/100)}
 
-// confere um registro; com reparar=true conserta em vez de descartar
 function validar(lista,x,reparar){
   if(!x||typeof x!=='object')return null;
   const o={...x};
@@ -292,7 +288,6 @@ function validar(lista,x,reparar){
   }
   return o;
 }
-// acerta centavos perdidos em compras parceladas já salvas
 function acertarCentavos(){
   const grupos={};
   for(const g of S.gastos)if(g.grupoId)(grupos[g.grupoId]||=[]).push(g);
@@ -327,7 +322,6 @@ function apagar(lista,item){
     clearTimeout(timer);
     S[lista]=S[lista].filter(x=>x.id!==item.id);
     if(lista==='gastos'&&item.grupoId){
-      // Recalcula o total real do grupo com as parcelas restantes
       const restantes=S.gastos.filter(x=>x.grupoId===item.grupoId);
       if(restantes.length){
         const total=Math.round(restantes.reduce((t,x)=>t+Number(x.v||0),0)*100)/100;
@@ -439,18 +433,15 @@ function obterItensRecorrentes(ordenados,hoje){
   const chaves=new Map();
 
   const unicas=compras(ordenados);
-  // Gás (compatibilidade com S.gas + gastos de gás)
   const pagos=unicas.filter(ehGas).map(g=>g.d);
   const datasGas=[...S.gas.map(x=>x.d).filter(d=>!pagos.some(q=>Math.abs(dias(d,q))<=3)),...pagos];
   if(datasGas.length)chaves.set('sub:gas',{key:'sub:gas',titulo:'Gás',datas:datasGas,padraoAtivo:true});
 
-  // Ração/Pets (compatível com nomes antigos)
   for(const [sub,key,ativo] of [['Ração da cachorrinha','sub:racao_cao',true],['Ração do gatinho','sub:racao_gato',true]]){
     const datas=unicas.filter(g=>g.sub===sub).map(g=>g.d);
     if(datas.length)chaves.set(key,{key,titulo:sub,datas,padraoAtivo:ativo});
   }
 
-  // Suplementos separados por nome normalizado (continua agrupado nos totais de Saúde/Gastos)
   const porSupl={};
   for(const g of unicas){
     if(g.s!=='Saúde'||g.sub!=='Suplementos')continue;
@@ -464,7 +455,6 @@ function obterItensRecorrentes(ordenados,hoje){
     chaves.set(key,{key,titulo:obj.titulo,datas:obj.datas,padraoAtivo:true});
   }
 
-  // Itens de casa (por nome normalizado) para ativação manual
   const porItem={};
   for(const g of unicas){
     if(g.s!=='Gastos de casa'||ehGas(g)||g.sub.startsWith('Ração d'))continue;
@@ -514,7 +504,7 @@ function editarGasto(card,g){
   ok.onclick=async()=>{
     const val=Math.round(num(v.value)*100)/100;
     if(!(val>0)||!ehData(d.value))return alert('Confira o valor e a data.');
-    const delta=val-g.v,nome=n.value.trim()||sub.value;
+    const nome=n.value.trim()||sub.value;
     for(const x of S.gastos){
       if(x.id!==g.id&&!(g.grupoId&&x.grupoId===g.grupoId))continue;
       Object.assign(x,{n:nome,s:s.value,sub:sub.value});
@@ -852,7 +842,6 @@ try{const c=JSON.parse(localStorage.getItem('conta'));if(c?.pessoas?.length)C=c}
 const brl=c=>(c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const nomeP=(p,i)=>p.nome||`Pessoa ${i+1}`;
 const cent=t=>Math.round((num(t)||0)*100);
-// arredonda sem perder centavo: a soma das partes é igual ao total
 function fechar(partes){
   const alvo=Math.round(partes.reduce((a,b)=>a+b,0)),res=partes.map(x=>Math.floor(x+1e-6));
   let sobra=alvo-res.reduce((a,b)=>a+b,0);
@@ -913,7 +902,6 @@ for(let i=2;i<=24;i++)$('parcelas').add(new Option(`${i}x`,String(i)));
 SET.forEach(s=>$('setor').add(new Option(s)));atualizarSubs();
 $('data').value=dia();$('mes').value=mesAtual();
 
-// Esconde splash screen ao carregar os dados (ou após 2,5s no máximo)
 function fecharSplash(){const sp=$('splash');if(sp&&!sp.classList.contains('hidden')){sp.classList.add('hidden');setTimeout(()=>sp.remove(),400)}}
 
 (async()=>{
