@@ -1,7 +1,14 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Meus Gastos</title><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#eef3fa"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b1424">
-<link rel="manifest" href="./manifest.json"><link rel="icon" href="./icon-192.png"><link rel="apple-touch-icon" href="./icon-192.png">
+<title>Meus Gastos</title><meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#eef3fa">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b1424">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Meus Gastos">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icone-r-192.png">
+<link rel="apple-touch-icon" href="./icone-r-192.png">
 <style>
 :root{--bg:#eef3fa;--card:#fff;--ink:#12233f;--mute:#586a89;--line:#d6e0f0;--ac:#0a5bc4;--ok:#15803d;--warn:#b45309;--bad:#b91c1c;color-scheme:light}
 @media(prefers-color-scheme:dark){:root{--bg:#0b1424;--card:#14213a;--ink:#e8effc;--mute:#9fb0d0;--line:#27395d;--ac:#57a2ff;--ok:#4ade80;--warn:#fbbf24;--bad:#f87171;color-scheme:dark}}
@@ -46,7 +53,28 @@ footer{text-align:center;color:var(--mute);margin:28px 0;font-weight:600}
   .grid2{grid-template-columns:1fr}
 }
 @media print{nav,button,.btn,input,select,footer,.tabs-bar,.no-print{display:none!important}body{background:#fff;color:#000;min-height:auto;display:block}}
+
+/* Splash screen */
+#splash{
+  position:fixed;inset:0;z-index:9999;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;
+  background:linear-gradient(160deg,#0b86c9,#0a5bc4 50%,#082a78);
+  color:#fff;padding:24px;text-align:center;
+  transition:opacity .35s ease, visibility .35s ease;
+}
+#splash.hidden{opacity:0;visibility:hidden;pointer-events:none}
+#splash img{width:min(180px,45vw);height:auto;border-radius:28px;box-shadow:0 12px 32px rgba(0,0,0,.35)}
+#splash h1{margin:0;font-size:1.7rem;font-weight:800;letter-spacing:.3px}
+#splash p{margin:0;font-size:.9rem;opacity:.85}
 </style></head><body>
+
+<!-- Splash screen exibida na abertura -->
+<div id="splash" role="status" aria-label="Abrindo Meus Gastos">
+  <img src="./icone-r-512.png" alt="Ícone do Meus Gastos" onerror="this.onerror=null;this.src='./icone-r-192.png'">
+  <h1>Meus Gastos</h1>
+  <p>Controle seus gastos com facilidade</p>
+</div>
+
 <header class="top">
   <h1>Meus Gastos</h1>
   <a href="https://www.instagram.com/nazaeventos" target="_blank" rel="noopener" style="color:var(--ac);font-size:.82rem;font-weight:600;text-decoration:none">@nazaeventos</a>
@@ -277,7 +305,7 @@ function acertarCentavos(){
   }
 }
 
-let S={gastos:[],gas:[],lem:[],compras:[],locais:{},recorrentes:{},priv:false},db,fotoAtual='',qr='';
+let S={gastos:[],gas:[],lem:[],compras:[],locais:{},recorrentes:{},priv:false},db,fotoAtual='',qr='',ocrToken=0;
 
 const rs=v=>S.priv?'R$ ••••':Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const msg=t=>{$('msg').textContent=t;if(t)scrollTo(0,0)};
@@ -298,7 +326,14 @@ function apagar(lista,item){
     }
     clearTimeout(timer);
     S[lista]=S[lista].filter(x=>x.id!==item.id);
-    if(item.grupoId)for(const x of S.gastos)if(x.grupoId===item.grupoId)x.valorTotalCompra=Math.round((x.valorTotalCompra-item.v)*100)/100;
+    if(lista==='gastos'&&item.grupoId){
+      // Recalcula o total real do grupo com as parcelas restantes
+      const restantes=S.gastos.filter(x=>x.grupoId===item.grupoId);
+      if(restantes.length){
+        const total=Math.round(restantes.reduce((t,x)=>t+Number(x.v||0),0)*100)/100;
+        restantes.forEach(x=>x.valorTotalCompra=total);
+      }
+    }
     await grava();tela();
   };
   return b;
@@ -376,7 +411,7 @@ function atualizarInfoParcela(){
 }
 
 function limparOCR(){
-  lerRecibo.n=(lerRecibo.n||0)+1;
+  ocrToken++;
   fotoAtual=qr='';
   $('ocr').textContent=$('opcoes').textContent='';
   $('previa').hidden=true;
@@ -458,7 +493,7 @@ function renderCardGasto(g){
   d.append(linha0(titulo,rs(g.v)));
   const info=br(g.d)+' · '+g.s+(g.sub?' > '+g.sub:'')+(g.totalParcelas>1?` · compra total ${rs(g.valorTotalCompra)}`:'');
   d.append(el('small',info),el('br'));
-  if(g.f){const b=el('button','Ver recibo');b.onclick=()=>{const i=d.querySelector('img');if(i)return i.remove();const n=el('img');n.src=g.f;n.alt='Recibo';d.append(n)};d.append(b)}
+  if(g.f){const b=el('button','Ver recibo');b.onclick=()=>{const i=d.querySelector('img');if(i)return i.remove();const n=el('img');n.src=g.f;n.alt='Recibo de '+g.n;d.append(n)};d.append(b)}
   if(g.q){const a=el('a','Consultar nota','btn');a.href=g.q;a.target='_blank';a.rel='noopener';d.append(a)}
   const ed=el('button','Editar');ed.onclick=()=>editarGasto(d,g);
   d.append(ed,apagarGasto(g));
@@ -483,8 +518,12 @@ function editarGasto(card,g){
     for(const x of S.gastos){
       if(x.id!==g.id&&!(g.grupoId&&x.grupoId===g.grupoId))continue;
       Object.assign(x,{n:nome,s:s.value,sub:sub.value});
-      if(g.grupoId)x.valorTotalCompra=Math.round((x.valorTotalCompra+delta)*100)/100;
       if(x.id===g.id)Object.assign(x,{v:val,d:d.value});
+    }
+    if(g.grupoId){
+      const restantes=S.gastos.filter(x=>x.grupoId===g.grupoId);
+      const total=Math.round(restantes.reduce((t,x)=>t+Number(x.v||0),0)*100)/100;
+      restantes.forEach(x=>x.valorTotalCompra=total);
     }
     S.locais[nome]={s:s.value,sub:sub.value};
     if(await grava()){tela();msg('Gasto atualizado ✓')}
@@ -521,7 +560,6 @@ function telaPrivacidade(){
   $('privBtn').setAttribute('aria-pressed',S.priv?'true':'false');
   $('privBtn').title=S.priv?'Mostrar valores':'Ocultar valores';
   $('privBtn').setAttribute('aria-label',S.priv?'Mostrar valores':'Ocultar valores');
-
 }
 
 function telaGastos({m,ano,doMes,doAno}){
@@ -540,10 +578,9 @@ function telaGastos({m,ano,doMes,doAno}){
   preencher('lista',doMes.map(renderCardGasto),'Nenhum gasto neste mês.');
 }
 
-// Saúde e Casa têm o mesmo formato
 function telaCategoria(cat,p,{ordenados,m,ano,doMes,doAno},nome){
   const todos=ordenados.filter(g=>g.s===cat),mes=doMes.filter(g=>g.s===cat),total=soma(mes);
-  $(p+'Rotulo').textContent=`${nome} em ${br(m).replace('-','/')}`;
+  $(p+'Rotulo').textContent=`${nome} em ${br(m)}`;
   $(p+'Total').textContent=rs(total);
   $(p+'Ano').textContent=`${nome} em ${ano}: ${rs(soma(doAno.filter(g=>g.s===cat)))}`;
   renderSubtotais($(p==='s'?'saudeSubs':'casaSubs'),mes,total,CATS[cat]);
@@ -551,7 +588,12 @@ function telaCategoria(cat,p,{ordenados,m,ano,doMes,doAno},nome){
 }
 
 function telaNotas({ordenados}){
-  preencher('recibosLista',compras(ordenados.filter(g=>g.f||g.q)).map(c=>renderCardGasto(ordenados.find(g=>g.id===c.id))),'Nenhum recibo salvo ainda.');
+  const cards=[];
+  for(const c of compras(ordenados.filter(g=>g.f||g.q))){
+    const g=ordenados.find(x=>x.id===c.id)||c;
+    cards.push(renderCardGasto(g));
+  }
+  preencher('recibosLista',cards,'Nenhum recibo salvo ainda.');
 }
 
 function telaRelatorios({ordenados,doMes}){
@@ -582,7 +624,6 @@ function telaRelatorios({ordenados,doMes}){
     return d;
   }));
   if(!ranking.length)$('topLista').textContent='Nenhum item registrado ainda.';
-
 }
 
 function telaRecorrentes({ordenados,hoje}){
@@ -592,7 +633,6 @@ function telaRecorrentes({ordenados,hoje}){
   const alertas=ativos.filter(x=>x.calc.falta!==null&&x.calc.falta<=7);
   preencher('casaAlertas',alertas.map(renderCardCiclo),'Nenhum item próximo do vencimento.');
 
-  // Controles de recorrência na aba Casa
   if(todosRec.length){
     $('casaRecCtrl').replaceChildren(...todosRec.map(it=>{
       const d=el('div',null,'card');
@@ -647,7 +687,7 @@ function telaListas({hoje},alertas){
 
 function tela(){
   const hoje=dia(),m=($('mes').value||hoje).slice(0,7),ano=m.slice(0,4);
-  const ordenados=[...S.gastos].sort((a,b)=>b.d.localeCompare(a.d));
+  const ordenados=[...S.gastos].sort((a,b)=>String(b.d).localeCompare(String(a.d)));
   const doAno=ordenados.filter(g=>g.d.startsWith(ano)),doMes=doAno.filter(g=>g.d.startsWith(m));
   const c={hoje,m,ano,ordenados,doAno,doMes};
   telaPrivacidade();
@@ -675,7 +715,7 @@ const carregar=src=>new Promise((ok,no)=>{const s=el('script');s.src=src;s.onloa
 async function lerRecibo(e){
   const f=e.target.files[0];e.target.value='';if(!f)return;
   limparOCR();
-  const vez=lerRecibo.n;
+  const vez=ocrToken;
   $('valor').value='';
   try{
     const img=await createImageBitmap(f),esc=Math.min(1,1800/Math.max(img.width,img.height)),c=el('canvas');
@@ -686,7 +726,7 @@ async function lerRecibo(e){
     $('ocr').textContent='Lendo o valor. Aguarde alguns segundos.';
     if(!window.Tesseract)await carregar('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
     const w=await Tesseract.createWorker('por');const {data}=await w.recognize(c);await w.terminate();
-    if(vez!==lerRecibo.n)return;
+    if(vez!==ocrToken)return;
     const r=acharValores(data.text);
     if(!r.valores.length){$('ocr').textContent='Não achei o valor. Digite manualmente.';return}
     if(!$('valor').value)$('valor').value=fmt(r.valores[0]);
@@ -697,7 +737,7 @@ async function lerRecibo(e){
       b.onclick=()=>{$('valor').value=fmt(v);atualizarInfoParcela()};
       return b;
     }));
-  }catch(x){if(vez===lerRecibo.n)$('ocr').textContent='Não consegui ler agora (na primeira vez precisa de internet). Digite o valor.'}
+  }catch(x){if(vez===ocrToken)$('ocr').textContent='Não consegui ler agora (na primeira vez precisa de internet). Digite o valor.'}
 }
 
 function irPara(aba){
@@ -872,16 +912,21 @@ conta();
 for(let i=2;i<=24;i++)$('parcelas').add(new Option(`${i}x`,String(i)));
 SET.forEach(s=>$('setor').add(new Option(s)));atualizarSubs();
 $('data').value=dia();$('mes').value=mesAtual();
+
+// Esconde splash screen ao carregar os dados (ou após 2,5s no máximo)
+function fecharSplash(){const sp=$('splash');if(sp&&!sp.classList.contains('hidden')){sp.classList.add('hidden');setTimeout(()=>sp.remove(),400)}}
+
 (async()=>{
   try{
     db=await abrirDB();
     const r=db.transaction('k').objectStore('k').get('s');
     r.onsuccess=()=>{if(r.result)S={gastos:[],gas:[],lem:[],compras:[],locais:{},recorrentes:{},priv:false,...r.result};
       for(const k of ['gastos','gas','lem','compras'])S[k]=(S[k]||[]).map(x=>validar(k,x,true)).filter(Boolean);
-      acertarCentavos();tela()};
-    r.onerror=()=>tela();
+      acertarCentavos();tela();fecharSplash()};
+    r.onerror=()=>{tela();fecharSplash()};
     navigator.storage?.persist?.();
-  }catch(e){msg('Este navegador não deixa salvar. Abra pelo link publicado.');tela()}
+  }catch(e){msg('Este navegador não deixa salvar. Abra pelo link publicado.');tela();fecharSplash()}
 })();
+setTimeout(fecharSplash,2500);
 if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script></body></html>
