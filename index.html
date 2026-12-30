@@ -7,7 +7,6 @@
 @media(prefers-color-scheme:dark){:root{--bg:#0b1424;--card:#14213a;--ink:#e8effc;--mute:#9fb0d0;--line:#27395d;--ac:#57a2ff;--ok:#4ade80;--warn:#fbbf24;--bad:#f87171;color-scheme:dark}}
 *{box-sizing:border-box}
 html{background:var(--bg)}
-html,body{overscroll-behavior-y:contain}
 body{margin:0;font:16px system-ui,sans-serif;background:var(--bg);color:var(--ink);padding:env(safe-area-inset-top) 0 16px;min-height:100dvh;display:flex;flex-direction:column}
 main{max-width:640px;width:100%;margin:auto;padding:16px;flex:1}
 header.top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px;padding:12px 16px 0}
@@ -46,13 +45,8 @@ footer{text-align:center;color:var(--mute);margin:28px 0;font-weight:600}
   #privBtn svg{width:18px;height:18px}
   .grid2{grid-template-columns:1fr}
 }
-@media print{#abre,nav,button,.btn,input,select,footer,.tabs-bar,.no-print{display:none!important}body{background:#fff;color:#000;min-height:auto;display:block}}
-#abre{position:fixed;inset:0;z-index:99;background:#0a5bc4;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;animation:sai .4s 1.4s forwards}
-#abre img{width:min(70vw,300px);height:auto;border-radius:0}
-#abre strong{position:absolute;top:calc(50% + min(31vw,132px));font-size:2.4rem;font-weight:800;text-shadow:0 4px 14px rgba(0,10,40,.5)}
-@keyframes sai{to{opacity:0;visibility:hidden}}
+@media print{nav,button,.btn,input,select,footer,.tabs-bar,.no-print{display:none!important}body{background:#fff;color:#000;min-height:auto;display:block}}
 </style></head><body>
-<div id="abre" aria-hidden="true"><img src="./icone-r-512.png" alt=""><strong>Meus Gastos</strong></div>
 <header class="top">
   <h1>Meus Gastos</h1>
   <a href="https://www.instagram.com/nazaeventos" target="_blank" rel="noopener" style="color:var(--ac);font-size:.82rem;font-weight:600;text-decoration:none">@nazaeventos</a>
@@ -889,13 +883,5 @@ $('data').value=dia();$('mes').value=mesAtual();
     navigator.storage?.persist?.();
   }catch(e){msg('Este navegador não deixa salvar. Abra pelo link publicado.');tela()}
 })();
-// puxar para atualizar sem recarregar a página (evita a linha no topo)
-let y0=null;
-addEventListener('touchstart',e=>{y0=scrollY<=0&&e.touches.length===1?e.touches[0].clientY:null},{passive:true});
-addEventListener('touchend',e=>{
-  if(y0===null||e.changedTouches[0].clientY-y0<110)return;
-  tela();
-  navigator.serviceWorker?.getRegistration().then(r=>r?.update()).catch(()=>{});
-},{passive:true});
 if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script></body></html>
