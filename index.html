@@ -61,7 +61,7 @@ footer{text-align:center;color:var(--mute);margin:28px 0;font-weight:600}
   background:#0a5bc4;color:#fff;text-align:center;
 }
 #abertura img{
-  width:min(220px,58vw);height:auto;display:block;border-radius:28px;
+  width:min(220px,58vw);height:auto;display:block;border-radius:22%;
   box-shadow:0 14px 32px rgba(0,0,0,.45), 0 4px 10px rgba(0,0,0,.30);
 }
 #abertura h1{
@@ -70,12 +70,13 @@ footer{text-align:center;color:var(--mute);margin:28px 0;font-weight:600}
 }
 </style></head><body>
 
+<div id="abertura" role="status" aria-label="Abrindo Meus Gastos"><img src="./icone-r-512.png" alt=""><h1>Meus Gastos</h1></div>
 <script>
 // Só mostra a abertura na 1ª vez da sessão. Ao atualizar/recarregar, não aparece.
-if(!sessionStorage.getItem('aberturaMostrada')){
-  document.write('<div id="abertura" role="status" aria-label="Abrindo Meus Gastos"><img src="./icone-r-512.png" alt="Meus Gastos"><h1>Meus Gastos</h1></div>');
-  sessionStorage.setItem('aberturaMostrada','1');
-}
+try{
+  if(sessionStorage.getItem('aberturaMostrada'))document.getElementById('abertura').remove();
+  else sessionStorage.setItem('aberturaMostrada','1');
+}catch(e){}
 </script>
 
 <header class="top">
@@ -906,9 +907,9 @@ for(let i=2;i<=24;i++)$('parcelas').add(new Option(`${i}x`,String(i)));
 SET.forEach(s=>$('setor').add(new Option(s)));atualizarSubs();
 $('data').value=dia();$('mes').value=mesAtual();
 
+// A abertura fica pelo menos 1,5 s na tela, mesmo que os dados carreguem antes.
 function fecharAbertura(){
-  const a=$('abertura');
-  if(a)a.remove();
+  setTimeout(()=>$('abertura')?.remove(),Math.max(0,1500-performance.now()));
 }
 
 (async()=>{
@@ -922,6 +923,6 @@ function fecharAbertura(){
     navigator.storage?.persist?.();
   }catch(e){msg('Este navegador não deixa salvar. Abra pelo link publicado.');tela();fecharAbertura()}
 })();
-setTimeout(fecharAbertura,1800);
+setTimeout(fecharAbertura,1800); // garantia se o banco não responder
 if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script></body></html>
